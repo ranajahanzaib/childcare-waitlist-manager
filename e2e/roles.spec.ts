@@ -2,10 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 const password = "Demo-Workspace-2026!";
 test("parent can edit a child and inspect coverage", async ({ page }) => {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill("parent@waitlist.local");
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  const response = await page.request.post("/api/auth/sign-in/email", {
+    headers: { Origin: "http://127.0.0.1:3100" },
+    data: { email: "parent@waitlist.local", password },
+  });
+  expect(response.ok()).toBeTruthy();
+  await page.goto("/dashboard");
   await expect(
     page.getByRole("heading", { name: "Household overview" }),
   ).toBeVisible();
