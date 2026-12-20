@@ -1,55 +1,97 @@
-# Project Title
+# Waitlist, Managed
 
-[![GitHub license](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE) [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg)](./CONTRIBUTING.md)
+A childcare coordination workspace for tracking applications, reviewing placement offers and planning care. The development workspace contains entirely fictional households and providers.
 
-One-line description of what this project does and who it's for.
+![Household overview with placement decisions, weekly coverage and recent activity](docs/screenshots/overview.png)
 
-## Features
+## Explore the workspace
 
-- Feature one
-- Feature two
-- Feature three
+The household overview brings upcoming decisions and coverage gaps together. The following views show how families compare offers, plan coverage and manage private care circles.
 
-## Getting Started
+| Offer comparison                                                                                      | Coverage calendar                                                                              |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [![Decision workspace](docs/screenshots/offer-comparison.png)](docs/screenshots/offer-comparison.png) | [![Coverage calendar](docs/screenshots/care-calendar.png)](docs/screenshots/care-calendar.png) |
 
-### Prerequisites
+The [care circles view](docs/screenshots/care-circles.png) shows private coordination. Screenshots show the locally seeded development workspace.
 
-List anything the user needs to have installed before they can use this project.
+## Local development
 
-### Installation
+Install Node.js 22 and pnpm. From the repository root:
 
-```bash
-# Clone the repository
-git clone https://github.com/username/repo-name.git
-cd repo-name
-
-# Install dependencies
-# add your install command here
+```sh
+pnpm install --frozen-lockfile
+pnpm db:setup
+pnpm dev
 ```
 
-### Usage
+Open http://localhost:3000. Without a database URL, development uses a persistent embedded PostgreSQL database in `.data/pglite`. Run migrations and seed before starting the server. Embedded storage supports one process at a time: stop the server before running database scripts.
 
-```bash
-# Add your run command here
+Demo accounts: `parent@waitlist.local`, `provider@waitlist.local`, `admin@waitlist.local`. Password: `Demo-Workspace-2026!`. Sign in at /login for the provider or admin portal. The development dashboard signs into the fictional parent account when no session exists. Set `DEMO_ENABLED=false` to disable the dashboard fallback.
+
+### PostgreSQL
+
+```sh
+docker compose up -d
+cp .env.example .env.local
+pnpm migrate
+pnpm seed
+pnpm dev
 ```
 
-## Contributing
+For scripts, export DATABASE_URL in your shell or load the environment file using your shell's environment loader. Next.js loads .env.local automatically. Stop the embedded database process before switching modes. Seed is for isolated development databases only.
 
-We'd love to accept your patches and contributions to this project. There are just a few guidelines you need to follow.
+## Commands
 
-### [Code of Conduct](./CODE_OF_CONDUCT.md)
+- `pnpm generate`: generate SQL migrations after schema changes.
+- `pnpm migrate`: apply committed migrations.
+- `pnpm seed`: insert idempotent fictional demo records.
+- `pnpm notify`: enqueue and deliver due offer reminders.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`: quality checks.
+- `pnpm exec playwright install chromium` then `pnpm e2e`: browser checks against the seeded workspace.
+- `pnpm build`, `pnpm start`: production build and server.
 
-This project follows the [Contributor Covenant](https://www.contributor-covenant.org/) as its Code of Conduct, and we expect all project participants to adhere to it. Kindly read the [full guide](./CODE_OF_CONDUCT.md) to understand what actions will not be tolerated.
+## Architecture
 
-### [Contributing Guide](./CONTRIBUTING.md)
+Next.js App Router renders the workspace from server queries. Better Auth manages password sessions; server actions validate inputs and scope mutations to the session's household or provider staff membership. Drizzle owns the PostgreSQL schema and migrations. The client handles views, dialogs and navigation. API authentication endpoints live under /api/auth. Mutation entry points are in `src/lib/actions.ts` and `src/lib/portal.ts`.
 
-Read our [contributing guide](./CONTRIBUTING.md) to learn about our development process, how to propose bug fixes and improvements, and how to build and test your changes to the project.
+```mermaid
+erDiagram
+ USER ||--o{ SESSION : has
+ USER ||--o{ HOUSEHOLD_MEMBER : joins
+ HOUSEHOLD ||--o{ HOUSEHOLD_MEMBER : contains
+ HOUSEHOLD ||--o{ CHILD : includes
+ CHILD ||--o{ APPLICATION : has
+ PROVIDER ||--o{ APPLICATION : receives
+ APPLICATION ||--o{ OFFER : receives
+ HOUSEHOLD ||--o{ LEDGER : owns
+ HOUSEHOLD ||--o{ CIRCLE : owns
+ CIRCLE ||--o{ CIRCLE_MEMBER : has
+ CIRCLE ||--o{ SWAP : contains
+ SWAP ||--o{ PROPOSAL : receives
+ SWAP ||--o{ MESSAGE : contains
+ PROVIDER ||--o{ PROVIDER_STAFF : employs
+ USER ||--o{ PROVIDER_STAFF : belongs
+```
 
-### Issues
+## Deployment and security
 
-Feel free to submit issues and enhancement requests. Use the template provided when creating an issue to ensure your request is clear and actionable.
+Provision PostgreSQL, set DATABASE_URL, BETTER_AUTH_URL to the HTTPS origin and a unique random BETTER_AUTH_SECRET of at least 32 characters. Apply migrations before starting the built server. Never seed demo credentials in a production database. Run the notification script periodically with the same database environment. Production requires PostgreSQL and disables swap mutations pending regional review.
 
-See the open issues for a complete list of proposed features (and known issues).
+Child records are scoped to household membership. Provider access is limited by staff membership. Never expose database credentials, child profiles or session tokens. Review authorization, session configuration, backup and restore, abuse controls, data retention and operational monitoring before a pilot.
+
+## Care credits and safeguarding
+
+Credits use integer quarter-hour units. Confirmation reserves units from the requester; cancellation releases them. After the requester confirms completion, the provider confirms and receives the reserved units. Unique references prevent duplicate ledger entries. Reservations and settlement run in database transactions. Credits have no cash value and cannot be purchased or withdrawn.
+
+Circles are private and invitations expire after 24 hours. The demo request form requires guardian consent and excludes potentially contagious illness. The platform does not verify identities, licensing or safety. Real swaps remain disabled in production until jurisdiction specific safeguarding, licensing and insurance review is completed.
+
+## Further documentation
+
+See [architecture and operations](docs/architecture.md) for API routes, accounting, notification delivery, security and safeguarding.
+
+## Deployment considerations
+
+The local workspace uses fictional data. A childcare pilot requires jurisdiction-specific safeguarding, licensing and insurance review, incident response procedures, accessibility and security assessment, and operational monitoring. Production swap mutations remain disabled. See the deployment guidance above before handling real household data.
 
 ## License & Custom Work
 
@@ -61,4 +103,4 @@ See the open issues for a complete list of proposed features (and known issues).
 
 **Author:** Rana Jahanzaib
 
-**Need this built for your stack?** Email me what you're working on: work@withrana.com
+**Need this built for your stack?** Email me what you’re working on: work@withrana.com
