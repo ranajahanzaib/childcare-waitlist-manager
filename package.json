@@ -1,8 +1,7 @@
 {
   "name": "childcare-waitlist-manager",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Childcare application, placement and care coordination workspace",
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
@@ -19,8 +18,7 @@
     "e2e:server": "tsx scripts/e2e-server.ts"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "packageManager": "pnpm@10.6.3",
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.31",
@@ -61,5 +59,10 @@
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   },
-  "private": true
+  "private": true,
+  "pnpm": {
+    "overrides": {
+      "esbuild@0.18.20": "0.25.12"
+    }
+  }
 }
